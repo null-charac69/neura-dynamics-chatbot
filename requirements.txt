@@ -1,0 +1,14 @@
+langchain
+langgraph
+langchain-community
+langsmith
+qdrant-client
+langchain-qdrant
+pypdf
+python-dotenv
+streamlit
+requests
+pytest
+pytest-asyncio
+responses
+langchain-google-genai
