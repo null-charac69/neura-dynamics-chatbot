@@ -12,10 +12,13 @@ def test_split_documents_creates_chunks():
 
 def test_build_rag_chain_works(monkeypatch):
     # Monkeypatch get_or_create_pdf_vector_store to avoid real Qdrant / PDF
-    from langchain_community.vectorstores import FAISS
-    from langchain.embeddings.fake import FakeEmbeddings
+    from unittest.mock import MagicMock
 
-    fake_vs = FAISS.from_texts(["foo bar"], FakeEmbeddings())
+    # Create a mock vector store with as_retriever method
+    fake_vs = MagicMock()
+    fake_retriever = MagicMock()
+    fake_retriever.invoke.return_value = []
+    fake_vs.as_retriever.return_value = fake_retriever
 
     monkeypatch.setattr(pdf_rag, "get_or_create_pdf_vector_store", lambda: fake_vs)
 
