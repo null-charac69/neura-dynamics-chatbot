@@ -1,37 +1,30 @@
-# Contributing to Neura Dynamics
+# Contributing
 
-Thank you for your interest in contributing to this project!
+Thanks for wanting to help out! Here's how to get started.
 
-## Getting Started
+## Setup
 
-1. Fork the repository
-2. Clone your fork: `git clone https://github.com/your-username/neura-dynamics.git`
-3. Create a virtual environment: `python -m venv .venv`
-4. Activate it: `source .venv/bin/activate` (or `.venv\Scripts\activate` on Windows)
-5. Install dependencies: `pip install -r requirements.txt`
-6. Copy `.env.example` to `.env` and fill in your API keys
-7. Run tests: `pytest`
+1. Fork the repo and clone your fork
+2. Set up a virtual environment: `python -m venv .venv`
+3. Activate it: `source .venv/bin/activate` (Windows: `.venv\Scripts\activate`)
+4. Install dependencies: `pip install -r requirements.txt`
+5. Copy `.env.example` to `.env` and add your API keys
+6. Run the tests to make sure everything works: `pytest`
 
-## Development Guidelines
+## Making changes
 
-- Follow PEP 8 style guidelines
-- Write tests for new features
-- Update documentation as needed
-- Ensure all tests pass before submitting a PR
-
-## Submitting Changes
-
-1. Create a new branch: `git checkout -b feature/your-feature-name`
+1. Create a branch: `git checkout -b feature/my-cool-feature`
 2. Make your changes
-3. Run tests: `pytest`
-4. Commit your changes: `git commit -m "Add feature: description"`
-5. Push to your fork: `git push origin feature/your-feature-name`
-6. Open a Pull Request on GitHub
+3. Run tests: `pytest` (make sure they pass!)
+4. Commit: `git commit -m "Add feature: what I did"`
+5. Push: `git push origin feature/my-cool-feature`
+6. Open a pull request on GitHub
 
-## Code Style
+## Code style
 
-- Use type hints where possible
-- Write docstrings for functions and classes
-- Keep functions focused and modular
-- Add comments for complex logic
+- Type hints are nice but not required everywhere
+- Docstrings help - especially for public functions
+- Keep functions small and focused
+- Add comments when the logic gets tricky
 
+Don't worry about being perfect - we can always iterate on PRs. The main thing is that tests pass and the code makes sense.

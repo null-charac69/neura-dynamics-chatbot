@@ -1,217 +1,166 @@
-## Neura Dynamics – LangGraph Weather & PDF RAG Agent
+# Neura Dynamics – LangGraph Weather & PDF RAG Agent
 
-This project implements an **agentic AI pipeline** using **LangChain**, **LangGraph**, **Qdrant**, **LangSmith**, and **Streamlit**.
+A simple AI agent that can fetch weather data and answer questions from PDFs. Built with LangChain, LangGraph, Qdrant, and Streamlit. The agent automatically decides whether you're asking about weather or something from the PDF, then routes your query accordingly.
 
-The agent can:
+## What it does
 
-- **Fetch real-time weather** using the OpenWeatherMap API.
-- **Answer questions from a PDF** using **RAG (Retrieval-Augmented Generation)** on a Qdrant vector store.
-- **Decide** (via a LangGraph router node) whether to call the **weather API** or the **PDF RAG pipeline**.
-- **Store embeddings** in Qdrant and **retrieve/summarize** answers.
-- **Log and evaluate** LLM behavior via **LangSmith**.
+- **Weather queries**: Ask about the weather in any city and it fetches real-time data from OpenWeatherMap
+- **PDF Q&A**: Upload a PDF and ask questions about its content using RAG
+- **Smart routing**: The LangGraph router figures out what you want and calls the right tool
+- **Vector storage**: Stores embeddings in Qdrant for fast retrieval
+- **LangSmith integration**: Optional tracing and evaluation of LLM responses
 
-### Prerequisites
+## What you'll need
 
-- Python 3.10 or higher
-- Docker (for running Qdrant locally)
-- API Keys:
-  - **Google Gemini API Key** ([Get one here](https://makersuite.google.com/app/apikey))
-  - **OpenWeatherMap API Key** ([Get one here](https://openweathermap.org/api))
-  - **LangSmith API Key** (Optional, [Get one here](https://smith.langchain.com/))
+- Python 3.10+ (I used 3.12, but 3.10 should work fine)
+- Docker (for running Qdrant locally - you can use Qdrant Cloud too)
+- API keys:
+  - Google Gemini API key - [get one here](https://makersuite.google.com/app/apikey) (free tier is usually enough)
+  - OpenWeatherMap API key - [sign up here](https://openweathermap.org/api) (free tier works)
+  - LangSmith API key - [optional but useful](https://smith.langchain.com/) for debugging
 
----
+## Quick start
 
-### 1. Project Structure
-
-- **`app/config.py`** – Settings & environment configuration.
-- **`app/llm.py`** – LLM & embeddings setup with LangChain / Google Gemini / LangSmith tracing.
-- **`app/vector_store.py`** – Qdrant vector store helpers.
-- **`app/pdf_rag.py`** – PDF loading, indexing to Qdrant, and RAG chain.
-- **`app/weather.py`** – OpenWeatherMap API client.
-- **`app/graph.py`** – LangGraph workflow (router, weather node, RAG node).
-- **`app/types.py`** – Typed state and message models shared across the graph.
-- **`app/eval_langsmith.py`** – Example LangSmith evaluation script.
-- **`streamlit_app.py`** – Streamlit chat UI.
-- **`tests/`** – Unit tests for API client, RAG logic, and graph routing.
-
----
-
-### 2. Setup
-
-#### 2.1. Clone and install
+### 1. Clone and set up
 
 ```bash
 git clone <your-repo-url> neura-dynamics
 cd neura-dynamics
 python -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-#### 2.2. Required environment variables
+### 2. Configure environment variables
 
-Create a `.env` file in the project root (copy from `.env.example`):
+Copy `.env.example` to `.env` and fill in your keys:
 
 ```bash
-# Google Gemini API (Required)
-GOOGLE_API_KEY=your-google-api-key-here
-GEMINI_MODEL=gemini-1.5-pro
-
-# OpenWeatherMap API (Required)
-OPENWEATHERMAP_API_KEY=your-openweathermap-api-key-here
-
-# LangSmith (Optional but recommended)
-LANGCHAIN_API_KEY=your-langsmith-api-key
-LANGCHAIN_TRACING_V2=true
-LANGCHAIN_PROJECT=neura-dynamics
-
-# Qdrant Configuration
-QDRANT_URL=http://localhost:6333
-QDRANT_API_KEY=
-QDRANT_COLLECTION_NAME=neura_dynamics_pdf
-
-# PDF Path (Optional)
-PDF_PATH=data/knowledge.pdf
+cp .env.example .env
 ```
 
-You can also export these directly in your shell instead of using `.env`.
+Then edit `.env` with your actual API keys. The important ones are:
+- `GOOGLE_API_KEY` - your Gemini API key
+- `OPENWEATHERMAP_API_KEY` - your weather API key
+- `LANGCHAIN_API_KEY` - optional, but helps with debugging
 
----
+You can also just export these in your shell if you prefer.
 
-### 3. Running Qdrant
+### 3. Start Qdrant
 
-Run Qdrant locally using Docker:
+If you're running Qdrant locally (recommended for testing):
 
 ```bash
 docker run -p 6333:6333 -p 6334:6334 -v qdrant_storage:/qdrant/storage qdrant/qdrant
 ```
 
-Ensure `QDRANT_URL` in `.env` matches the URL printed by Qdrant (usually `http://localhost:6333`).
+This starts Qdrant on port 6333. Make sure your `.env` has `QDRANT_URL=http://localhost:6333`.
 
----
+If you're using Qdrant Cloud, just update the `QDRANT_URL` and `QDRANT_API_KEY` in your `.env` file.
 
-### 4. Adding a PDF Knowledge Source
+### 4. Add a PDF (optional)
 
-Place your PDF under `data/`:
+Put your PDF file in the `data/` folder:
 
 ```bash
 mkdir -p data
-cp path/to/your.pdf data/knowledge.pdf
+cp /path/to/your/document.pdf data/knowledge.pdf
 ```
 
-Update the file path in `app/pdf_rag.py` if needed (default: `data/knowledge.pdf`).
+The first time you ask a PDF question, it'll automatically:
+- Load and chunk the PDF
+- Generate embeddings using Gemini
+- Store everything in Qdrant
 
-On the first query that uses RAG, the system will:
+This might take a minute or two depending on PDF size. After that, queries are fast since everything's already indexed.
 
-- Load the PDF.
-- Chunk it.
-- Create embeddings with Google Gemini (`text-embedding-004`).
-- Upsert them into **Qdrant**.
-
-Subsequent RAG queries will reuse the existing collection.
-
----
-
-### 5. Running the Streamlit UI
-
-From the project root:
+### 5. Run the app
 
 ```bash
-source .venv/bin/activate  # if not already active
 streamlit run streamlit_app.py
 ```
 
-Then open the displayed URL (e.g. `http://localhost:8501`) in your browser.
+Open the URL it shows (usually `http://localhost:8501`) and start chatting!
 
-**Usage**
+Try asking:
+- "What's the weather like in Tokyo?"
+- "What are the main points in the PDF?"
+- "Tell me about the weather in London and also summarize chapter 3"
 
-- Type natural language queries such as:
-  - “What’s the weather in Berlin right now?”
-  - “Summarize the key ideas in the PDF.”
-- The **LangGraph router** decides whether to:
-  - Call the **weather node**, or
-  - Route to the **PDF RAG node**.
+The router will figure out what you need and call the right tool.
 
----
+## How it works
 
-### 6. LangSmith Tracing & Evaluation
+The project is organized into a few main parts:
 
-With `LANGCHAIN_TRACING_V2=true` and `LANGCHAIN_API_KEY` set:
+- `app/graph.py` - The LangGraph workflow that routes queries and orchestrates everything
+- `app/weather.py` - Handles OpenWeatherMap API calls and weather summaries
+- `app/pdf_rag.py` - Loads PDFs, chunks them, and builds the RAG chain
+- `app/vector_store.py` - Manages Qdrant collections and document storage
+- `app/llm.py` - Sets up Gemini models and embeddings
+- `app/config.py` - Configuration management
+- `streamlit_app.py` - The chat UI
 
-- All LangChain / LangGraph runs are **logged to LangSmith** automatically.
-- Open `https://smith.langchain.com` and select the `neura-dynamics` project.
+The router in `graph.py` uses a simple LLM call to decide whether your question is about weather or the PDF. It's not perfect, but works pretty well for most cases.
 
-#### 6.1. Manual evaluation script
+## LangSmith tracing
 
-`app/eval_langsmith.py` contains an example of how to:
+If you set `LANGCHAIN_TRACING_V2=true` and add your LangSmith API key, all LLM calls get logged automatically. Super useful for debugging and seeing what the model is actually doing.
 
-- Load a small in-memory dataset of questions.
-- Call the same agentic graph.
-- Use `langsmith.evaluation.evaluate` to compare:
-  - Model outputs vs. references.
-  - Basic quality scores (e.g. correctness via LLM-as-judge).
-
-Run:
+Check out `app/eval_langsmith.py` for an example of how to run evaluations. You can run it with:
 
 ```bash
 python -m app.eval_langsmith
 ```
 
-Check LangSmith for the run and metrics; record screenshots / Loom video as requested.
+Then head over to [smith.langchain.com](https://smith.langchain.com) to see the results.
 
----
+## Testing
 
-### 7. Running Tests
+Run the test suite:
 
 ```bash
 pytest
 ```
 
-The tests focus on:
+The tests mock external APIs so they run fast and don't hit rate limits. They cover:
+- Weather API client behavior
+- PDF chunking and RAG chain building
+- Router decision logic
 
-- **Weather API client** behavior (with HTTP mocked).
-- **RAG retrieval / summarization pipeline** behavior (using small documents / fake LLMs).
-- **LangGraph router** decision logic (ensuring weather vs. RAG routing is correct).
+## Troubleshooting
 
-External calls (Gemini API, Qdrant, HTTP) are either mocked or abstracted to keep tests fast and deterministic.
+**Qdrant connection errors**: Make sure Docker is running and Qdrant is accessible at the URL in your `.env`. If you see 404 errors about collections not existing, that's normal - the collection gets created automatically on first use.
 
----
+**Gemini API errors**: Check that your API key is correct and you have credits/quota available. Sometimes the model name might not be available - try `gemini-pro` instead of `gemini-1.5-pro` if you get model not found errors.
 
-### 8. Implementation Notes
+**PDF not loading**: Make sure the file exists at the path specified in `PDF_PATH` (defaults to `data/knowledge.pdf`). The PDF loader can be picky about file formats sometimes.
 
-- **LangGraph**
-  - Graph state carries: `messages`, `route`, `tool_result`, and metadata.
-  - Router node inspects the latest user message and decides `"weather"` vs `"pdf_rag"`.
-  - Weather node calls OpenWeatherMap, summarizes via LLM, and stores a short summary in Qdrant.
-  - PDF RAG node performs retrieval and answer generation using LangChain’s RAG patterns.
+**Embeddings taking forever**: Large PDFs can take a while to process. The first run creates all the embeddings, but subsequent queries reuse the stored vectors.
 
-- **Qdrant / Embeddings**
-  - Uses `GoogleGenerativeAIEmbeddings` (Gemini `text-embedding-004`) and `langchain-qdrant`.
-  - Weather summaries and PDF chunks are stored in **separate namespaces** via metadata to avoid cross-contamination.
+## Extending the project
 
-- **LangSmith**
-  - All LLM calls are instrumented via LangChain.
-  - Evaluation script shows how to run dataset-level evaluation.
+Some ideas if you want to build on this:
 
----
+- Add more tools (news APIs, stock prices, etc.) and extend the router
+- Support multiple PDFs with separate collections
+- Add user authentication to the Streamlit app
+- Implement conversation memory so it remembers context
+- Add more sophisticated routing logic
 
-### 9. Extending the Project
+## Technical details
 
-- Add more tools (e.g., news, stock prices, or other APIs) and extend the router.
-- Support multiple PDFs and collections.
-- Add authentication and per-user session storage to the Streamlit app.
+- **Embeddings**: Uses Gemini's `text-embedding-004` model
+- **LLM**: Gemini Pro (configurable via `GEMINI_MODEL` env var)
+- **Vector DB**: Qdrant with cosine similarity search
+- **Chunking**: Recursive character splitter with 1000 char chunks and 200 char overlap
 
----
+Weather summaries and PDF chunks are stored in the same collection but tagged with metadata so they don't interfere with each other.
 
-### 10. Assignment Deliverables Mapping
+## License
 
-- **LangGraph + LangChain**: Implemented in `app/graph.py`, `app/llm.py`, `app/pdf_rag.py`, `app/weather.py`.
-- **Decision node**: Router node in `app/graph.py`.
-- **Vector DB (Qdrant)**: Implemented in `app/vector_store.py`.
-- **RAG**: Implemented in `app/pdf_rag.py`.
-- **LangSmith evaluation**: Tracing + `app/eval_langsmith.py`.
-- **Tests**: Under `tests/`.
-- **Streamlit UI**: `streamlit_app.py`.
-- **Docs**: This `README.md`.
+MIT License - feel free to use this however you want.
 
+## Notes
 
+This was built as a demonstration project for LangGraph, LangChain, and RAG patterns. The code is structured to be modular and easy to extend. If you run into issues or have questions, feel free to open an issue or submit a PR!
